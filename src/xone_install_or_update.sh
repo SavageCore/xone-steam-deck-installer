@@ -178,7 +178,7 @@ install_xone() {
 
     # Run the xone install script and capture output to check for errors
     local install_output
-    install_output=$(sudo ./install.sh --release 2>&1)
+    install_output=$(sudo ./install.sh 2>&1)
     local install_exit_code=$?
 
     if [[ $DEBUG == "true" ]]; then
@@ -549,12 +549,17 @@ if [ -d "$XONE_LOCAL_REPO" ]; then
     echo -e "\e[1mChecking for xone updates...\e[0m"
     echo ""
 
-    # Ensure the repo is in a clean state for git pull
+    # Ensure the repo is in a clean state, then fetch and compare with upstream
     eval git reset --hard "$REDIRECT"
-    # Check for updates with git pull, and if there are updates, uninstall
-    git_output=$(eval git pull)
-
-    if [[ $git_output != *"Already up to date."* ]]; then
+    eval git fetch origin "$REDIRECT"
+    if [[ $(git rev-parse HEAD) != $(git rev-parse '@{u}') ]]; then
+        # Fast-forward if possible; if history diverged, keep local commits in a backup branch
+        if ! eval git merge --ff-only '@{u}' "$REDIRECT"; then
+            backup="backup-$(date +%Y%m%d-%H%M%S)"
+            git branch "$backup"
+            echo "Local history diverged from upstream, saved it as branch $backup"
+            eval git reset --hard '@{u}' "$REDIRECT"
+        fi
         uninstall_xone
         XPAD_HAS_UPDATED=true
     else
@@ -616,12 +621,19 @@ if [ -d "$XPAD_NOONE_LOCAL_REPO" ]; then
         }
         XPAD_HAS_UPDATED=true
     else
-        # Check for updates with git pull
+        # Check for updates: clean the repo, fetch and compare with upstream
         echo -e "\e[1mChecking for xpad-noone updates...\e[0m"
         echo ""
         eval git reset --hard "$REDIRECT"
-        git_output=$(eval git pull)
-        if [[ $git_output != *"Already up to date."* ]]; then
+        eval git fetch origin "$REDIRECT"
+        if [[ $(git rev-parse HEAD) != $(git rev-parse '@{u}') ]]; then
+            # Fast-forward if possible; if history diverged, keep local commits in a backup branch
+            if ! eval git merge --ff-only '@{u}' "$REDIRECT"; then
+                backup="backup-$(date +%Y%m%d-%H%M%S)"
+                git branch "$backup"
+                echo "Local history diverged from upstream, saved it as branch $backup"
+                eval git reset --hard '@{u}' "$REDIRECT"
+            fi
             uninstall_xpad_noone
             XPAD_HAS_UPDATED=true
         else
