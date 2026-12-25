@@ -178,7 +178,7 @@ install_xone() {
 
     # Run the xone install script and capture output to check for errors
     local install_output
-    install_output=$(sudo ./install.sh --release 2>&1)
+    install_output=$(sudo ./install.sh 2>&1)
     local install_exit_code=$?
 
     if [[ $DEBUG == "true" ]]; then
